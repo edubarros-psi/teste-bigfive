@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Personalidade Big Five</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos personalizados para o corpo da página e transições */
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+            background-color: #f3f4f6; /* Cor de fundo cinza claro */
+        }
+        .container {
+            transition: opacity 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="bg-white rounded-xl shadow-2xl p-6 md:p-10 w-full max-w-xl">
+
+        <div id="intro-section" class="container text-center">
+            <h1 class="text-3xl font-bold mb-4 text-gray-800">Descubra sua Personalidade</h1>
+            <p class="text-lg text-gray-600 mb-6">Este teste é baseado no modelo Big Five (OCEAN), que avalia cinco traços de personalidade principais: Abertura, Conscienciosidade, Extroversão, Amabilidade e Neuroticismo. O teste possui 25 perguntas.</p>
+            <button id="start-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-full text-xl transition-colors duration-300 transform hover:scale-105">
+                Iniciar Teste
+            </button>
+        </div>
+
+        <div id="quiz-section" class="container hidden">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-800" id="question-text"></h2>
+            
+            <div class="text-center text-sm text-gray-500 mb-6">
+                Pergunta <span id="current-question-number"></span> de <span id="total-questions"></span>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+                <button class="answer-btn p-4 rounded-lg border-2 border-gray-300 hover:bg-blue-100 transition-colors duration-200" data-value="1">Discordo Fortemente</button>
+                <button class="answer-btn p-4 rounded-lg border-2 border-gray-300 hover:bg-blue-100 transition-colors duration-200" data-value="2">Discordo</button>
+                <button class="answer-btn p-4 rounded-lg border-2 border-gray-300 hover:bg-blue-100 transition-colors duration-200" data-value="3">Neutro</button>
+                <button class="answer-btn p-4 rounded-lg border-2 border-gray-300 hover:bg-blue-100 transition-colors duration-200" data-value="4">Concordo</button>
+                <button class="answer-btn p-4 rounded-lg border-2 border-gray-300 hover:bg-blue-100 transition-colors duration-200" data-value="5">Concordo Fortemente</button>
+            </div>
+
+            <div class="flex justify-between mt-6">
+                <button id="prev-button" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg transition-colors duration-300">Anterior</button>
+                <button id="next-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-300 hidden">Próxima</button>
+            </div>
+        </div>
+
+        <div id="results-section" class="container hidden text-center">
+            <h2 class="text-3xl font-bold mb-6 text-gray-800">Seus Resultados</h2>
+            <div id="results-container" class="space-y-4 text-left">
+                </div>
+            <p class="text-gray-600 mt-6 mb-4">Compartilhe seus resultados com seus amigos!</p>
+            <a id="share-button" href="#" target="_blank" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-full text-lg transition-colors duration-300 transform hover:scale-105 inline-block">
+                Compartilhar no WhatsApp
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Dados do teste: perguntas, traços e se a pontuação deve ser invertida
+        const questions = [
+            // Extroversão (E) - 5 perguntas
+            { text: "Sou a alma da festa.", trait: "extroversao", inverse: false },
+            { text: "Sinto-me reservado perto de estranhos.", trait: "extroversao", inverse: true },
+            { text: "Gosto de ser o centro das atenções.", trait: "extroversao", inverse: false },
+            { text: "Prefiro ficar em casa a ir a festas.", trait: "extroversao", inverse: true },
+            { text: "Sou muito comunicativo, tagarela.", trait: "extroversao", inverse: false },
+
+            // Amabilidade (A) - 5 perguntas
+            { text: "Vejo-me como alguém que é generoso, com uma palavra amiga.", trait: "amabilidade", inverse: false },
+            { text: "Sou rápido para julgar os outros.", trait: "amabilidade", inverse: true },
+            { text: "Sinto empatia pela dor dos outros.", trait: "amabilidade", inverse: false },
+            { text: "Não estou interessado nos problemas dos outros.", trait: "amabilidade", inverse: true },
+            { text: "Sou respeitoso e educado.", trait: "amabilidade", inverse: false },
+            
+            // Conscienciosidade (C) - 5 perguntas
+            { text: "Gosto de seguir um plano e ser organizado.", trait: "conscienciosidade", inverse: false },
+            { text: "Tendo a ser desorganizado e bagunçado.", trait: "conscienciosidade", inverse: true },
+            { text: "Sou eficiente e produtivo.", trait: "conscienciosidade", inverse: false },
+            { text: "Sou preguiçoso e não gosto de trabalhar duro.", trait: "conscienciosidade", inverse: true },
+            { text: "Sou meticuloso e presto atenção aos detalhes.", trait: "conscienciosidade", inverse: false },
+
+            // Neuroticismo (N) - 5 perguntas
+            { text: "Fico facilmente estressado e nervoso.", trait: "neuroticismo", inverse: false },
+            { text: "Sou emocionalmente estável.", trait: "neuroticismo", inverse: true },
+            { text: "Tenho mudanças de humor frequentes.", trait: "neuroticismo", inverse: false },
+            { text: "Sou calmo e lido bem com o estresse.", trait: "neuroticismo", inverse: true },
+            { text: "Fico facilmente chateado.", trait: "neuroticismo", inverse: false },
+
+            // Abertura (O) - 5 perguntas
+            { text: "Tenho uma imaginação ativa.", trait: "abertura", inverse: false },
+            { text: "Não gosto de arte abstrata.", trait: "abertura", inverse: true },
+            { text: "Gosto de rotinas e odeio mudanças.", trait: "abertura", inverse: true },
+            { text: "Tenho uma vasta gama de interesses.", trait: "abertura", inverse: false },
+            { text: "Sou criativo e gosto de novas ideias.", trait: "abertura", inverse: false },
+        ];
+        
+        // Elementos do DOM
+        const introSection = document.getElementById('intro-section');
+        const quizSection = document.getElementById('quiz-section');
+        const resultsSection = document.getElementById('results-section');
+        const startButton = document.getElementById('start-button');
+        const questionText = document.getElementById('question-text');
+        const prevButton = document.getElementById('prev-button');
+        const nextButton = document.getElementById('next-button');
+        const answerButtons = document.querySelectorAll('.answer-btn');
+        const resultsContainer = document.getElementById('results-container');
+        const shareButton = document.getElementById('share-button');
+        const currentQuestionNumber = document.getElementById('current-question-number');
+        const totalQuestions = document.getElementById('total-questions');
+
+        // Estado do teste
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null); // Armazena as respostas do usuário
+
+        // Atualiza a exibição da pergunta
+        function showQuestion() {
+            // Esconde o botão "Anterior" na primeira pergunta
+            prevButton.style.display = currentQuestionIndex === 0 ? 'none' : 'block';
+            
+            // Esconde o botão "Próxima" se não houver resposta para a pergunta atual
+            nextButton.style.display = userAnswers[currentQuestionIndex] !== null && currentQuestionIndex < questions.length - 1 ? 'block' : 'none';
+
+            // Destaca o botão de resposta selecionado
+            answerButtons.forEach(btn => {
+                const value = parseInt(btn.getAttribute('data-value'));
+                if (userAnswers[currentQuestionIndex] === value) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('bg-blue-100', 'text-gray-800');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('bg-blue-100', 'text-gray-800');
+                }
+            });
+
+            // Exibe a pergunta e o progresso
+            questionText.textContent = questions[currentQuestionIndex].text;
+            currentQuestionNumber.textContent = currentQuestionIndex + 1;
+            totalQuestions.textContent = questions.length;
+        }
+
+        // Lida com a seleção de uma resposta
+        function handleAnswerClick(event) {
+            const selectedValue = parseInt(event.target.getAttribute('data-value'));
+            userAnswers[currentQuestionIndex] = selectedValue;
+            
+            // Atualiza a visualização dos botões
+            answerButtons.forEach(btn => btn.classList.remove('bg-blue-600', 'text-white'));
+            event.target.classList.add('bg-blue-600', 'text-white');
+
+            // Mostra o botão "Próxima"
+            if (currentQuestionIndex < questions.length - 1) {
+                nextButton.style.display = 'block';
+            } else {
+                // Se for a última pergunta, calcula os resultados
+                calculateResults();
+            }
+        }
+
+        // Navega para a próxima pergunta
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                showQuestion();
+            }
+        }
+
+        // Navega para a pergunta anterior
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                showQuestion();
+            }
+        }
+
+        // Lógica de cálculo dos resultados
+        function calculateResults() {
+            const scores = {
+                extroversao: 0,
+                amabilidade: 0,
+                conscienciosidade: 0,
+                neuroticismo: 0,
+                abertura: 0,
+            };
+
+            const traitCounts = {
+                extroversao: 0,
+                amabilidade: 0,
+                conscienciosidade: 0,
+                neuroticismo: 0,
+                abertura: 0,
+            };
+
+            questions.forEach((q, index) => {
+                const response = userAnswers[index];
+                if (response !== null) {
+                    // Soma a pontuação. Se a pergunta for inversa, a pontuação é invertida
+                    const scoreToAdd = q.inverse ? 6 - response : response;
+                    scores[q.trait] += scoreToAdd;
+                    traitCounts[q.trait]++;
+                }
+            });
+
+            // Normaliza a pontuação para uma escala de 0 a 100
+            const maxScorePerTrait = 5 * 5; // 5 perguntas * 5 pontos por pergunta
+            
+            const normalizedScores = {
+                extroversao: Math.round((scores.extroversao / maxScorePerTrait) * 100),
+                amabilidade: Math.round((scores.amabilidade / maxScorePerTrait) * 100),
+                conscienciosidade: Math.round((scores.conscienciosidade / maxScorePerTrait) * 100),
+                neuroticismo: Math.round((scores.neuroticismo / maxScorePerTrait) * 100),
+                abertura: Math.round((scores.abertura / maxScorePerTrait) * 100),
+            };
+
+            displayResults(normalizedScores);
+            
+            // Exibe a seção de resultados e esconde as outras
+            quizSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+        }
+
+        // Exibe os resultados na tela
+        function displayResults(scores) {
+            resultsContainer.innerHTML = ''; // Limpa resultados anteriores
+            
+            const traitNames = {
+                extroversao: "Extroversão",
+                amabilidade: "Amabilidade",
+                conscienciosidade: "Conscienciosidade",
+                neuroticismo: "Neuroticismo",
+                abertura: "Abertura à Experiência",
+            };
+
+            const descriptions = {
+                abertura: "Avalia a apreciação por arte, emoção, aventura, ideias inusitadas, curiosidade e variedade de experiências. Uma pontuação alta indica uma pessoa criativa e curiosa.",
+                conscienciosidade: "Mede a tendência a ser organizado, autodisciplinado, metódico e focado em objetivos. Uma pontuação alta sugere uma pessoa confiável e trabalhadora.",
+                extroversao: "Indica a sociabilidade, energia e assertividade de uma pessoa. Pontuações altas são vistas em pessoas que são sociáveis e extrovertidas.",
+                amabilidade: "Mede o quão cooperativa, compassiva e amigável uma pessoa é. Uma pontuação alta reflete uma pessoa bondosa e com tendência a ajudar os outros.",
+                neuroticismo: "Avalia a estabilidade emocional, com uma pontuação alta indicando a tendência a experimentar emoções desagradáveis, como ansiedade e irritabilidade.",
+            };
+            
+            let resultText = "Acabei de fazer o Teste de Personalidade Big Five! Meus resultados:\n\n";
+
+            for (const trait in scores) {
+                const percentage = scores[trait];
+                const traitName = traitNames[trait];
+                const description = descriptions[trait];
+
+                // Cria o elemento para exibir o resultado de um traço
+                const resultItem = document.createElement('div');
+                resultItem.classList.add('p-4', 'border-b-2', 'border-gray-200', 'last:border-b-0');
+                resultItem.innerHTML = `
+                    <h3 class="text-xl font-bold text-gray-700">${traitName}</h3>
+                    <div class="w-full bg-gray-200 rounded-full h-4 mt-2">
+                        <div class="bg-blue-500 h-4 rounded-full" style="width: ${percentage}%"></div>
+                    </div>
+                    <p class="text-lg font-semibold text-gray-800 mt-1">${percentage}%</p>
+                    <p class="text-sm text-gray-500 mt-2">${description}</p>
+                `;
+                resultsContainer.appendChild(resultItem);
+                
+                resultText += `${traitName}: ${percentage}%\n`;
+            }
+
+            resultText += "\nFaça o seu também!";
+            
+            // Configura o link de compartilhamento do WhatsApp
+            const encodedText = encodeURIComponent(resultText);
+            const whatsappLink = `https://wa.me/?text=${encodedText}`;
+            shareButton.setAttribute('href', whatsappLink);
+        }
+
+        // Event Listeners
+        startButton.addEventListener('click', () => {
+            introSection.classList.add('hidden');
+            quizSection.classList.remove('hidden');
+            showQuestion();
+        });
+
+        prevButton.addEventListener('click', prevQuestion);
+        nextButton.addEventListener('click', nextQuestion);
+        answerButtons.forEach(button => button.addEventListener('click', handleAnswerClick));
+
+    </script>
+</body>
+</html>
